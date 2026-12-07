@@ -1053,7 +1053,29 @@ class Image extends Entity
 
         if($this->mime_type == 'image/svg+xml' || $this->mime_type == 'image/svg' || $this->mime_type == 'image/gif' ){
 
-            $html .= '<img loading="'.$loading.'"'.(isset($params['aria-hidden'])?' aria-hidden="true"':'').' src="'.$this->edit(['resize'=>[$w, $h]]).'" alt="'.$alt.'" '.($w?'width="'.$w.'"':'').' '.($h?'height="'.$h.'"':'').'/>';
+            $attrs = [
+                'src'=>$this->edit(['resize'=>[$w, $h]]),
+                'alt'=>$alt,
+                'loading'=>$loading
+            ];
+
+            if( isset($params['fetchpriority']) )
+                $attrs['fetchpriority'] = $params['fetchpriority'];
+
+            if( isset($params['aria-hidden']) )
+                $attrs['aria-hidden'] = 'true';
+
+            $attrs = apply_filters( 'wp_get_attachment_image_attributes', $attrs, $this->post, 'custom' );
+
+            $attrs     = array_map( 'esc_attr', $attrs );
+            $hwstring = image_hwstring( $w, $h );
+            $html     = rtrim( "<img $hwstring" );
+
+            foreach ( $attrs as $name => $value ) {
+                $html .= " $name=" . '"' . $value . '"';
+            }
+
+            $html .= ' />';
         }
         else{
 
@@ -1152,12 +1174,32 @@ class Image extends Entity
 
             $focus_point = $this->getFocusPoint();
 
-            if( is_array($focus_point) && $this->config && $this->config->get('image.inline_style', true) )
-                $focus_point = 'style="--x:'.($focus_point['x']??50).'%;--y:'.($focus_point['y']??50).'%"';
-            else
-                $focus_point = '';
+            $attrs = [
+                'src'=>$file['url'],
+                'alt'=>$alt,
+                'loading'=>$loading
+            ];
 
-            $html .= '<img loading="'.$loading.'"'.(isset($params['fetchpriority'])?' fetchpriority="'.$params['fetchpriority'].'"':'').(isset($params['aria-hidden'])?' aria-hidden="true"':'').' src="'.$file['url'].'" '.$focus_point.' alt="'.$alt.'" '.($image_info[0]?'width="'.$image_info[0].'"':'').' '.($image_info[1]?'height="'.$image_info[1].'"':'').'/>';
+            if( is_array($focus_point) && $this->config && $this->config->get('image.inline_style', true) )
+                $attrs['style'] = '--x:'.($focus_point['x']??50).'%;--y:'.($focus_point['y']??50).'%';
+
+            if( isset($params['fetchpriority']) )
+                $attrs['fetchpriority'] = $params['fetchpriority'];
+
+            if( isset($params['aria-hidden']) )
+                $attrs['aria-hidden'] = 'true';
+
+            $attrs = apply_filters( 'wp_get_attachment_image_attributes', $attrs, $this->post, 'custom' );
+
+            $attrs     = array_map( 'esc_attr', $attrs );
+            $hwstring = image_hwstring( $image_info[0], $image_info[1] );
+            $html     = rtrim( "<img $hwstring" );
+
+            foreach ( $attrs as $name => $value ) {
+                $html .= " $name=" . '"' . $value . '"';
+            }
+
+            $html .= ' />';
         }
 
         $html .='</picture>';
